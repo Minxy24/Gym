@@ -21,7 +21,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,sans-serif;-webkit-font-smoothing:antialiased}
-html{background:var(--bg)}
+html{background:var(--top,var(--bg))} /* --top = Farbe ganz oben (färbt am Handy auch den Bereich bei Uhrzeit/Akku) */
 body{min-height:100dvh;overscroll-behavior-y:none;background:radial-gradient(130% 45% at 50% -8%,rgba(var(--acc-rgb),.09),transparent 60%),var(--bg);background-repeat:no-repeat}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-user-select:none;user-select:none}
 input{font:inherit;color:inherit}
@@ -373,11 +373,6 @@ textarea.text-in{height:auto;min-height:130px;padding:14px 16px;font-size:16px;l
 @keyframes pulse{50%{transform:scale(.96)}}
 .tbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}
 .tbar i{display:block;height:100%;background:var(--acc);transition:width .25s linear}
-body.timer-on #toast{top:calc(var(--sat) + 60px)}
-#timerPill{position:fixed;top:calc(var(--sat) + 14px);left:50%;margin-left:-52px;width:104px;justify-content:center;z-index:70;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:99px;background:var(--card2);border:1px solid var(--acc);color:var(--acc);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;box-shadow:0 8px 20px rgba(0,0,0,.4);transform:translateY(-80px);transition:transform .3s cubic-bezier(.2,.9,.25,1)}
-#timerPill.show{transform:none}
-#timerPill.done{background:var(--acc);color:var(--acc-ink)}
-#timerPill svg{width:16px;height:16px}
 
 /* Häkchen Körpergewichtsübung */
 .bw-check{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:2px 0 16px;cursor:pointer}
@@ -431,8 +426,8 @@ body.timer-on #toast{top:calc(var(--sat) + 60px)}
 .dlg-cancel{background:var(--card2);color:var(--text)}
 .dlg-ok{background:var(--red);color:#fff}
 .dlg-ok.safe{background:var(--acc);color:var(--acc-ink)}
-#toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-120px);background:#f1f4f8;color:#0a0c0f;font-weight:750;font-size:14px;padding:11px 18px;border-radius:99px;z-index:100;transition:transform .3s cubic-bezier(.2,.9,.25,1);box-shadow:0 10px 30px rgba(0,0,0,.45);white-space:nowrap}
-#toast.show{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,calc(-140px - var(--sat)));visibility:hidden;background:#f1f4f8;color:#0a0c0f;font-weight:750;font-size:14px;padding:11px 18px;border-radius:99px;z-index:100;transition:transform .3s cubic-bezier(.2,.9,.25,1),visibility 0s .3s;box-shadow:0 10px 30px rgba(0,0,0,.45);white-space:nowrap}
+#toast.show{transform:translate(-50%,0);visibility:visible;transition:transform .3s cubic-bezier(.2,.9,.25,1)}
 </style>
 </head>
 <body>
@@ -482,7 +477,11 @@ function applyTheme(){
   st.setProperty('--acc-hi', t.hi); st.setProperty('--acc-2', t.two); st.setProperty('--acc-tint', t.tint); st.setProperty('--ink-rgb', t.inkRgb);
   // Hintergründe: nur „Schwarz“ ändert sie, sonst gelten die normalen Werte
   ['bg', 'bg2', 'card', 'card2', 'line'].forEach(k => t.base ? st.setProperty('--' + k, t.base[k]) : st.removeProperty('--' + k));
-  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.content = t.base ? t.base.bg : '#0a0c0f';
+  // Farbe ganz oben = Hintergrund + leichter Schimmer der Designfarbe (wie der Verlauf oben auf der Seite)
+  const bg = (t.base ? t.base.bg : '#0a0c0f').match(/\w\w/g).map(x => parseInt(x, 16)), acc = t.rgb.split(',').map(Number);
+  const top = '#' + bg.map((c, i) => Math.round(c + (acc[i] - c) * .065).toString(16).padStart(2, '0')).join('');
+  st.setProperty('--top', top);
+  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.content = top;
 }
 let db = load();
 function load(){
@@ -653,17 +652,6 @@ function tickTimer(){
     tile.querySelector('span').textContent = state === 'run' ? 'Pause läuft' : state === 'done' ? 'Pause vorbei!' : 'Pausen-Timer';
     tile.querySelector('.tbar i').style.width = state === 'run' ? Math.min(100, left / timerSec() * 100) + '%' : '0%';
   }
-  // Auf anderen Seiten: kleine Anzeige oben rechts
-  let pill = $('#timerPill');
-  if(!pill){
-    pill = document.createElement('button'); pill.id = 'timerPill'; pill.setAttribute('aria-label', 'Pausen-Timer stoppen');
-    pill.onclick = () => { if(timerEnd > Date.now()) timerToggle(); else { timerEnd = 0; localStorage.setItem(TKEY, 0); tickTimer(); } };
-    document.body.append(pill);
-  }
-  const showPill = !tile && state !== 'idle';
-  pill.classList.toggle('show', showPill); pill.classList.toggle('done', state === 'done');
-  document.body.classList.toggle('timer-on', showPill);
-  if(showPill) pill.innerHTML = `${ICON.timer}<span>${state === 'done' ? 'Vorbei!' : mmss(left)}</span>`;
 }
 setInterval(tickTimer, 250);
 const groupsList = () => [...new Set(db.exercises.map(e => (e.group || '').trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'de'));

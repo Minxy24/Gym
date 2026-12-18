@@ -1,5 +1,5 @@
 // Service Worker: App funktioniert offline, holt sich aber online immer die neueste Version.
-const CACHE = 'gymlog-v30';
+const CACHE = 'gymlog-v33';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
